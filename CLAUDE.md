@@ -372,16 +372,16 @@ Lessons learned from integrating repo-relay into exodus-loop and archery-apprent
 
 ### Tag Management
 
-When making changes, update the `v1` tag so consumers get the latest:
+Consumers reference `uses: blamechris/repo-relay@v1`, a floating major tag. It is moved by `.github/workflows/release.yml`, not by hand. That workflow does not run on push to main and publishes nothing; it runs only when a release tag (`v1.x.y`) is pushed or when it is started manually (Actions, "Move v1 tag", with the tag as input). It refuses tags that are not reachable from `main`.
+
+To cut a release: add the `CHANGELOG.md` entry, merge it, then push the new tag from `main`:
 
 ```bash
-git tag -d v1
-git tag v1 main
-git push origin :refs/tags/v1
-git push origin v1
+git tag v1.x.y origin/main
+git push origin v1.x.y
 ```
 
-Consumers reference `uses: blamechris/repo-relay@v1` which resolves to this tag.
+Tagging is the maintainer's decision; agents do not push release tags.
 
 ## Repo Memory MCP
 

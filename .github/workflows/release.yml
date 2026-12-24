@@ -1,0 +1,69 @@
+# Moves the floating `v1` major tag to a release tag.
+#
+# This workflow does NOT publish anything: it creates no GitHub release and
+# runs nothing on push to main. It only runs when a maintainer pushes a
+# release tag (v1.x.y) or starts it manually, and then force-moves `v1` to
+# that tag's commit so `uses: blamechris/repo-relay@v1` resolves to it.
+name: Move v1 tag
+
+on:
+  push:
+    tags:
+      - 'v1.[0-9]+.[0-9]+'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to point v1 at (for example v1.3.1)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+# One tag move at a time; never cancel one halfway through.
+concurrency:
+  group: move-v1-tag
+  cancel-in-progress: false
+
+jobs:
+  move-v1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Resolve release tag
+        id: tag
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="$REF_NAME"
+          fi
+          if ! printf '%s' "$TAG" | grep -Eq '^v1\.[0-9]+\.[0-9]+$'; then
+            echo "::error::'$TAG' is not a v1.x.y release tag"
+            exit 1
+          fi
+          echo "name=$TAG" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          ref: refs/tags/${{ steps.tag.outputs.name }}
+          fetch-depth: 0
+
+      - name: Move v1 to the release tag
+        env:
+          TAG: ${{ steps.tag.outputs.name }}
+        run: |
+          # The release tag must be reachable from main, so a stray tag on an
+          # unmerged branch can never become what consumers resolve.
+          git fetch origin main
+          if ! git merge-base --is-ancestor "refs/tags/$TAG" origin/main; then
+            echo "::error::$TAG is not on main"
+            exit 1
+          fi
+          git tag -f v1 "refs/tags/$TAG"
+          git push origin --force refs/tags/v1
+          echo "v1 now points at $TAG ($(git rev-parse --short "refs/tags/$TAG"))"
