@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { buildWorkflowTemplate } from '../workflow-template.js';
+import yaml from 'js-yaml';
+import { buildWorkflowTemplate, type ProjectFeatures } from '../workflow-template.js';
 
 describe('buildWorkflowTemplate', () => {
   it('library: includes issues + releases events, all channel secrets, issues permission', () => {
@@ -240,5 +241,45 @@ describe('buildWorkflowTemplate', () => {
     expect(result).not.toContain('code_scanning_alert:');
     expect(result).not.toContain('channel_security:');
     expect(result).not.toContain('security-events:');
+  });
+
+  describe('structural YAML validity', () => {
+    const keys: (keyof ProjectFeatures)[] = [
+      'issues',
+      'releases',
+      'deployments',
+      'reviewPolling',
+      'pushEvents',
+      'securityAlerts',
+    ];
+    const matrix: ProjectFeatures[] = Array.from({ length: 1 << keys.length }, (_, mask) =>
+      Object.fromEntries(keys.map((k, i) => [k, Boolean(mask & (1 << i))])) as unknown as ProjectFeatures
+    );
+
+    it.each(matrix.map((f) => [JSON.stringify(f), f] as const))(
+      'parses as YAML with the expected structure: %s',
+      (_label, features) => {
+        const doc = yaml.load(buildWorkflowTemplate('CI', features)) as Record<string, any>;
+
+        expect(doc.concurrency).toEqual({ group: 'repo-relay-${{ github.repository }}' });
+
+        const notify = doc.jobs.notify;
+        expect(notify['runs-on']).toBe('ubuntu-latest');
+        expect(notify['timeout-minutes']).toBe(10);
+        expect(typeof notify.if).toBe('string');
+        expect(notify.if).toContain("github.actor != 'github-actions[bot]'");
+        expect(notify.permissions).toBeTypeOf('object');
+        expect(notify.permissions['pull-requests']).toBe('read');
+        expect(Array.isArray(notify.steps)).toBe(true);
+
+        // `on:` is parsed as the key "on" by js-yaml (YAML 1.2 core schema).
+        const events = Object.keys(doc.on);
+        expect(events).toContain('pull_request');
+        expect(events).toContain('issue_comment');
+        expect(events.includes('issues')).toBe(features.issues);
+        expect(events.includes('release')).toBe(features.releases);
+        expect(events.includes('deployment_status')).toBe(features.deployments);
+      }
+    );
   });
 });
