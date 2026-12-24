@@ -95,6 +95,10 @@ runs:
       env:
         DISCORD_BOT_TOKEN: ${{ inputs.discord_bot_token }}
         CHANNEL_PRS: ${{ inputs.channel_prs }}
+        CHANNEL_ISSUES: ${{ inputs.channel_issues }}
+        CHANNEL_RELEASES: ${{ inputs.channel_releases }}
+        CHANNEL_DEPLOYMENTS: ${{ inputs.channel_deployments }}
+        CHANNEL_SECURITY: ${{ inputs.channel_security }}
       run: |
         if [ -z "$DISCORD_BOT_TOKEN" ]; then
           echo "::error::discord_bot_token is required but was not provided"
@@ -108,6 +112,20 @@ runs:
           echo "::error::channel_prs must be a numeric Discord channel ID, got: $CHANNEL_PRS"
           exit 1
         fi
+        # Optional channels: empty means unset (falls back to channel_prs), but a
+        # non-empty value must be numeric. Fail here, naming the input, instead
+        # of surfacing later as a Discord REST 400. The value is deliberately
+        # not echoed back.
+        for pair in channel_issues:CHANNEL_ISSUES channel_releases:CHANNEL_RELEASES \
+                    channel_deployments:CHANNEL_DEPLOYMENTS channel_security:CHANNEL_SECURITY; do
+          input_name="${pair%%:*}"
+          var_name="${pair##*:}"
+          value="${!var_name}"
+          if [ -n "$value" ] && ! [[ "$value" =~ ^[0-9]+$ ]]; then
+            echo "::error::$input_name must be a numeric Discord channel ID"
+            exit 1
+          fi
+        done
         echo "Inputs validated successfully"
 
     - name: Run repo-relay
