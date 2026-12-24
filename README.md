@@ -90,6 +90,11 @@ on:
   # code_scanning_alert:
   #   types: [created, appeared_in_branch]
 
+# Serialize runs — simultaneous events (push + CI completing) can otherwise
+# race and create duplicate embeds or lose status updates
+concurrency:
+  group: repo-relay-${{ github.repository }}
+
 jobs:
   notify:
     runs-on: self-hosted  # or ubuntu-latest (see State Storage below)
@@ -214,6 +219,11 @@ on:
   workflow_run:
     workflows: ["CI"]
     types: [completed]
+
+# Serialize runs — simultaneous events (push + CI completing) can otherwise
+# race and create duplicate embeds or lose status updates
+concurrency:
+  group: repo-relay-${{ github.repository }}
 
 jobs:
   notify:
@@ -396,6 +406,6 @@ npm run dev
 
 ---
 
-**Contributing:** Bug reports and pull requests are welcome via [GitHub Issues](https://github.com/blamechris/repo-relay/issues).
+**Contributing:** Bug reports and pull requests are welcome via [GitHub Issues](https://github.com/blamechris/repo-relay/issues). See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
 **Security:** See [SECURITY.md](SECURITY.md) for how to report vulnerabilities.
 **License:** MIT — see [LICENSE](LICENSE).
