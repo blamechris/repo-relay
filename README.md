@@ -406,6 +406,6 @@ npm run dev
 
 ---
 
-**Contributing:** Bug reports and pull requests are welcome via [GitHub Issues](https://github.com/blamechris/repo-relay/issues).
+**Contributing:** Bug reports and pull requests are welcome via [GitHub Issues](https://github.com/blamechris/repo-relay/issues). See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
 **Security:** See [SECURITY.md](SECURITY.md) for how to report vulnerabilities.
 **License:** MIT — see [LICENSE](LICENSE).
