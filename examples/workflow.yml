@@ -46,6 +46,11 @@ on:
     workflows: ["CI"]  # Change this to match your CI workflow name
     types: [completed]
 
+# Serialize runs — simultaneous events (push + CI completing) can otherwise
+# race and create duplicate embeds or lose status updates
+concurrency:
+  group: repo-relay-${{ github.repository }}
+
 jobs:
   notify:
     runs-on: ubuntu-latest  # Use self-hosted for persistent state

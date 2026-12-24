@@ -90,6 +90,11 @@ on:
   # code_scanning_alert:
   #   types: [created, appeared_in_branch]
 
+# Serialize runs — simultaneous events (push + CI completing) can otherwise
+# race and create duplicate embeds or lose status updates
+concurrency:
+  group: repo-relay-${{ github.repository }}
+
 jobs:
   notify:
     runs-on: self-hosted  # or ubuntu-latest (see State Storage below)
@@ -214,6 +219,11 @@ on:
   workflow_run:
     workflows: ["CI"]
     types: [completed]
+
+# Serialize runs — simultaneous events (push + CI completing) can otherwise
+# race and create duplicate embeds or lose status updates
+concurrency:
+  group: repo-relay-${{ github.repository }}
 
 jobs:
   notify:
