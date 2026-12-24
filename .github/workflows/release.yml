@@ -32,6 +32,7 @@ jobs:
     steps:
       - name: Resolve release tag
         id: tag
+        shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
           INPUT_TAG: ${{ inputs.tag }}
@@ -42,7 +43,7 @@ jobs:
           else
             TAG="$REF_NAME"
           fi
-          if ! printf '%s' "$TAG" | grep -Eq '^v1\.[0-9]+\.[0-9]+$'; then
+          if ! [[ "$TAG" =~ ^v1\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::'$TAG' is not a v1.x.y release tag"
             exit 1
           fi

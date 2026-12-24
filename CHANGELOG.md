@@ -12,6 +12,7 @@ are in parentheses.
 
 ### Changed
 - CI disables npm's implicit audit and funding calls on every install (#195).
+- The repository's own notify workflow is pinned to the v1.3.0 release tag (#194).
 
 ## [1.3.0] - 2026-09-04
 
@@ -24,7 +25,6 @@ are in parentheses.
 ### Changed
 - CLI lazy-loads the Actions runtime so the init path stands alone (#188).
 - Generated and dogfood workflows carry the job timeout and bot-skip fixes (#189).
-- The repository's own notify workflow is pinned to the release tag (#194).
 
 ## [1.2.0] - 2026-07-16
 
