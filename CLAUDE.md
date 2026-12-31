@@ -120,56 +120,7 @@ Every GitHub issue MUST include these labels for prioritization:
 | `complexity:` | `low`, `medium`, `high` | Estimate implementation effort |
 | `testing:` | `low`, `medium`, `high` | Estimate testing effort needed |
 
-**Complexity Guidelines:**
-
-| Level | Criteria |
-|-------|----------|
-| `low` | Single file, clear implementation, < 1 day |
-| `medium` | Multiple files, moderate decisions, 1-3 days |
-| `high` | Architectural changes, new systems, > 3 days |
-
-**Testing Guidelines:**
-
-| Level | Criteria |
-|-------|----------|
-| `low` | Pure logic, unit testable, no external dependencies |
-| `medium` | Requires Discord bot setup, moderate verification |
-| `high` | Full GitHub Actions integration testing needed |
-
-### Issue Template for Features
-
-```markdown
-## Summary
-One-line description of the feature.
-
-## Motivation
-Why this change? What problem does it solve?
-
-## Design
-- Key decisions and trade-offs
-- Architecture overview
-- Integration points with existing handlers/systems
-
-## Implementation Plan
-- [ ] Phase 1: ...
-- [ ] Phase 2: ...
-
-## Open Questions
-- Question 1?
-- Question 2?
-
-## Success Criteria
-- Criterion 1
-- Criterion 2
-```
-
-### Referencing Issues
-
-- **Branch names:** `feat/feature-name-#123`
-- **Commit messages:** `feat(scope): Add feature (#123)`
-- **PR titles:** `feat(scope): Add feature (#123)`
-- **Closes syntax:** Use `Closes #123` in PR body to auto-close
-- **Refs syntax:** Use `Refs #123` for partial progress (doesn't auto-close)
+Before estimating issue labels, drafting a feature issue, or referencing issues in branches, commits, or PRs, read `docs/workflow/create-issue.md` (label guidelines, feature template, and issue references).
 
 ### Post-Implementation Review
 
@@ -208,37 +159,11 @@ When `gh pr merge` fails with "base branch policy prohibits the merge":
 
 ## Project Structure
 
-```
-src/
-├── cli.ts              # CLI entry point for GitHub Actions
-├── index.ts            # Main RepoRelay class and exports
-├── config/
-│   └── channels.ts     # Channel configuration and routing
-├── db/
-│   └── state.ts        # SQLite state management (StateDb class)
-├── embeds/
-│   └── builders.ts     # Discord embed builders (PR, issue, release)
-├── github/
-│   └── reviews.ts      # GitHub API helpers for piggyback review detection
-├── handlers/
-│   ├── index.ts        # Handler exports
-│   ├── pr.ts           # Pull request events (opened, closed, synchronize, etc.)
-│   ├── ci.ts           # Workflow run events
-│   ├── review.ts       # PR review events
-│   ├── comment.ts      # Issue comment events (including agent-review detection)
-│   ├── issue.ts        # Issue events
-│   └── release.ts      # Release events
-├── patterns/
-│   └── agent-review.ts # Shared agent-review detection patterns
-└── commands/           # Discord slash commands (not primary focus)
-```
+Before navigating the source tree, read `docs/reference/architecture.md` (Project Structure).
 
 ## Key Technical Details
 
-### Message Flow
-1. PR opened -> Create embed with thread attached
-2. Updates (pushes, CI, reviews, merge) -> Post to PR's thread
-3. Embed updated to reflect current status (CI, reviews)
+Before changing notification delivery, read `docs/reference/architecture.md` (Message Flow).
 
 ### Piggyback Review Detection
 GitHub Apps using `GITHUB_TOKEN` don't trigger `pull_request_review` workflow events. To work around this:
@@ -253,22 +178,7 @@ Key file: `src/github/reviews.ts`
 ### Scheduled Review Polling
 Optional `schedule` trigger polls all open PRs (from `pr_data` table) every 5 minutes for review updates. Catches reviews on quiet PRs where no further events fire. Enable via `reviewPolling` in setup wizard. Uses `StateDb.getOpenPrNumbers()` — zero extra API calls to find which PRs to poll.
 
-### State Storage
-- Location: `~/.repo-relay/{repo-name}/state.db`
-- SQLite with WAL mode for concurrent access
-- Tables:
-  - `pr_messages` - PR number to Discord message/thread mapping
-  - `pr_status` - Copilot, agent-review, CI status per PR
-  - `pr_data` - Cached PR metadata for embed rebuilding
-  - `event_log` - Event history for debugging
-
-### Stale Message Handling
-If a Discord message is deleted:
-1. Bot tries to fetch message -> gets "Unknown Message" error
-2. DB entry is cleared
-3. New embed/thread is created
-
-Pattern used throughout handlers - check `src/handlers/pr.ts` for implementation.
+Before changing state storage or stale-message recovery, read `docs/reference/architecture.md` (State Storage and Stale Message Handling).
 
 ### Thread Architecture
 - Each PR gets one embed message with an attached thread
@@ -287,57 +197,15 @@ npm run lint      # Run ESLint
 
 ## Environment Variables
 
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `DISCORD_BOT_TOKEN` | Yes | Discord bot token |
-| `DISCORD_CHANNEL_PRS` | Yes | Channel ID for PR notifications |
-| `DISCORD_CHANNEL_ISSUES` | No | Channel ID for issues (defaults to PRS channel) |
-| `DISCORD_CHANNEL_RELEASES` | No | Channel ID for releases (defaults to PRS channel) |
-| `GITHUB_TOKEN` | Yes | For GitHub API access (review detection) |
-| `STATE_DIR` | No | Custom state directory (default: `~/.repo-relay`) |
-| `REPO_RELAY_SESSION_MAX_WAIT` | No | Max ms to wait for Discord session limit reset (default: `300000` = 5 min). Set to `0` to fail immediately. |
-| `REPO_RELAY_BEST_EFFORT` | No | `true`/`1`: exit 0 with a `::warning::` on transient infra failures (Discord 5xx, timeouts, network); definitive config errors (invalid token, disallowed intents, unknown/forbidden channel, missing permissions — see `isConfigError`) still exit 1. Set from the `best_effort` action input. |
+Before configuring the bot or changing environment handling, read `docs/reference/architecture.md` (Environment Variables).
 
 ## Code Patterns
 
-### Adding a New Handler
-1. Create `src/handlers/{event}.ts` with handler function
-2. Export from `src/handlers/index.ts`
-3. Add case to `handleEvent()` in `src/index.ts`
-4. Add event mapping in `src/cli.ts` `mapGitHubEvent()`
-
-### Updating Embeds
-Use `buildEmbedWithStatus()` to rebuild embed with current DB status:
-```typescript
-const statusData = buildEmbedWithStatus(db, repo, prNumber);
-if (statusData) {
-  const embed = buildPrEmbed(statusData.prData, statusData.ci, statusData.reviews);
-  await message.edit({ embeds: [embed] });
-}
-```
-
-### Thread Operations
-Use `getOrCreateThread()` helper to safely get/create threads:
-```typescript
-const thread = await getOrCreateThread(channel, db, repo, pr, existing);
-await thread.send('Update message');
-```
+Before adding handlers or changing embed updates or thread operations, read `docs/reference/architecture.md` (Code Patterns).
 
 ## Agent-Review Detection Patterns
 
-The bot detects agent-review comments by matching these patterns in comment bodies:
-- `## Code Review Summary`
-- `### Agent Review`
-- `## 🔍 Code Review`
-- `**Verdict:**`
-- `## Review Result`
-- `## Code Review: PR #\d+`
-
-Status is determined by:
-- Approved: `verdict.*approved`, `✅.*approved`, `lgtm`, `looks good to me`, `[x].*approve`
-- Changes requested: `changes.*requested`, `⚠️.*changes`, `needs.*changes`, `[x].*request changes`
-
-Patterns are defined in `src/patterns/agent-review.ts` and shared by both detection paths.
+Before changing comment-based review detection, read `docs/reference/architecture.md` (Agent-Review Detection Patterns).
 
 ## Known Limitations
 
