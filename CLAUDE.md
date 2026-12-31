@@ -34,19 +34,17 @@ gh issue list
 # 4. If on a feature branch, check CI status
 gh run list --limit 3
 
-# 5. Sync skill templates (check for drift)
-~/Projects/skill-templates/sync.sh repo-relay
+# 5. Check skill templates for drift: run the /skill outdated command (not a shell command)
 ```
 
 ### Skill Templates
 
-Reusable skill templates (check-pr, agent-review, etc.) are maintained in the private repo `blamechris/skill-templates`. When the sync script reports drift, review the generic template and customization notes, then update local skills as needed.
+Reusable skill templates (check-pr, agent-review, etc.) are maintained in the private repo `blamechris/skill-templates`. When `/skill outdated` reports drift, review the generic template and customization notes, then update local skills as needed.
 
 ```
 ~/Projects/skill-templates/
 ├── generic/           # Gold standard templates
-├── customizations/    # Per-repo adaptation notes (repo-relay.md)
-└── sync.sh           # Drift detection
+└── customizations/    # Per-repo adaptation notes (repo-relay.md)
 ```
 
 ## Git Workflow
